@@ -1,0 +1,91 @@
+{
+  "model": "Tropa Voice Mini, quantized ONNX export",
+  "model_source": "https://huggingface.co/ali-kuba/tropa-voice-mini-onnx",
+  "deployed_cutoff": -1.0,
+  "initial_test": {
+    "notes": "Paired full recordings and 2?3 second excerpts from 160 ASVspoof 5 evaluation recordings. The initial cutoff was chosen on a separate group of 64 project development recordings.",
+    "cutoff": -2.467325210571289,
+    "tropa": {
+      "short": {
+        "recordings": 160,
+        "accuracy": 0.85625,
+        "real_recall": 0.7375,
+        "fake_recall": 0.975
+      },
+      "full": {
+        "recordings": 160,
+        "accuracy": 0.875,
+        "real_recall": 0.775,
+        "fake_recall": 0.975
+      }
+    },
+    "previous_hubert": {
+      "full": {
+        "recordings": 160,
+        "accuracy": 0.83125,
+        "negative_recall": 0.925,
+        "positive_recall": 0.7375,
+        "roc_auc": 0.9282812500000001
+      },
+      "short": {
+        "recordings": 160,
+        "accuracy": 0.81875,
+        "negative_recall": 0.95,
+        "positive_recall": 0.6875,
+        "roc_auc": 0.90703125
+      }
+    }
+  },
+  "cutoff_comparison": {
+    "notes": "80 additional ASVspoof 5 evaluation recordings with no overlap with the first 160. Scored 2?3 second excerpts and the full recordings of a 32-recording subset.",
+    "cutoffs": {
+      "initial": -2.467325210571289,
+      "stricter": -1.0
+    },
+    "test": {
+      "full": {
+        "recordings": 32,
+        "metrics": {
+          "initial": {
+            "accuracy": 0.84375,
+            "real_recall": 0.6875,
+            "fake_recall": 1.0
+          },
+          "stricter": {
+            "accuracy": 0.84375,
+            "real_recall": 0.75,
+            "fake_recall": 0.9375
+          }
+        }
+      },
+      "short": {
+        "recordings": 80,
+        "metrics": {
+          "initial": {
+            "accuracy": 0.8625,
+            "real_recall": 0.725,
+            "fake_recall": 1.0
+          },
+          "stricter": {
+            "accuracy": 0.875,
+            "real_recall": 0.8,
+            "fake_recall": 0.95
+          }
+        }
+      }
+    }
+  },
+  "user_sample_regression": {
+    "notes": "Local Voicemaker samples. Scores are raw logits. The original files and one-second excerpts all pass the deployed Fake cutoff.",
+    "scores": {
+      "voicemaker.wav": {
+        "original": -0.74539715051651,
+        "one_second": 3.0269148349761963
+      },
+      "179786076278680525gn6oey5i-voicemaker.in-speech.wav": {
+        "original": 3.878016471862793,
+        "one_second": 3.7576489448547363
+      }
+    }
+  }
+}

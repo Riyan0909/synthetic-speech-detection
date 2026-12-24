@@ -1,0 +1,21 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+.env
+
+/flac_T/
+/flac_D/
+/flac_E_eval/
+/ASVspoof5.*.tsv
+/speech_models/tropa_antideepfake.onnx
+/speech_models/xlsr_antideepfake.onnx
+/speech_models/*.part
+*.flac
+*.wav
+!/Test Audio/ai_female.wav
+!/Test Audio/ai_male.wav
+!/Test Audio/real_female.wav
+!/Test Audio/real_male.wav

@@ -1,0 +1,16 @@
+{
+  "authenticity": {
+    "model": "tropa",
+    "cutoff": -1.0
+  },
+  "voice_type": {
+    "model": "ensemble",
+    "cutoff": -0.12191894150183413,
+    "coefficients": [
+      1.07095210844849,
+      1.0165047699756822
+    ],
+    "intercept": -0.21898721080186168,
+    "uncertain_margin": 0.35
+  }
+}

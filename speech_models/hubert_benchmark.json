@@ -1,0 +1,126 @@
+{
+  "authenticity_model": "hubert",
+  "thresholds": {
+    "authenticity": 1.352068543434143,
+    "voice_type": 0.0002402663230895996
+  },
+  "validation": {
+    "full": {
+      "recordings": 80,
+      "baseline_authenticity": {
+        "accuracy": 0.7625,
+        "negative_recall": 0.925,
+        "positive_recall": 0.6,
+        "roc_auc": 0.8943749999999999
+      },
+      "baseline_voice_type": {
+        "accuracy": 0.85,
+        "negative_recall": 0.8,
+        "positive_recall": 0.9,
+        "roc_auc": 0.9475
+      },
+      "candidate_authenticity": {
+        "accuracy": 1.0,
+        "negative_recall": 1.0,
+        "positive_recall": 1.0,
+        "roc_auc": 1.0
+      },
+      "ecapa": {
+        "accuracy": 0.8875,
+        "negative_recall": 0.925,
+        "positive_recall": 0.85,
+        "roc_auc": 0.96375
+      }
+    },
+    "short": {
+      "recordings": 80,
+      "baseline_authenticity": {
+        "accuracy": 0.775,
+        "negative_recall": 0.925,
+        "positive_recall": 0.625,
+        "roc_auc": 0.8918750000000001
+      },
+      "baseline_voice_type": {
+        "accuracy": 0.8375,
+        "negative_recall": 0.775,
+        "positive_recall": 0.9,
+        "roc_auc": 0.9443750000000001
+      },
+      "candidate_authenticity": {
+        "accuracy": 1.0,
+        "negative_recall": 1.0,
+        "positive_recall": 1.0,
+        "roc_auc": 1.0
+      },
+      "ecapa": {
+        "accuracy": 0.9375,
+        "negative_recall": 0.925,
+        "positive_recall": 0.95,
+        "roc_auc": 0.97
+      }
+    }
+  },
+  "example": {
+    "file": "voicemaker.wav",
+    "fake_score": -6.169854164123535,
+    "male_score": 4.113892555236816,
+    "predicted_authenticity": "Real",
+    "predicted_voice_type": "Male-sounding"
+  },
+  "test": {
+    "full": {
+      "recordings": 160,
+      "baseline_authenticity": {
+        "accuracy": 0.55,
+        "negative_recall": 0.7625,
+        "positive_recall": 0.3375,
+        "roc_auc": 0.5825
+      },
+      "baseline_voice_type": {
+        "accuracy": 0.8875,
+        "negative_recall": 0.8625,
+        "positive_recall": 0.9125,
+        "roc_auc": 0.9512499999999999
+      },
+      "candidate_authenticity": {
+        "accuracy": 0.83125,
+        "negative_recall": 0.925,
+        "positive_recall": 0.7375,
+        "roc_auc": 0.9282812500000001
+      },
+      "ecapa": {
+        "accuracy": 0.8125,
+        "negative_recall": 0.9125,
+        "positive_recall": 0.7125,
+        "roc_auc": 0.90703125
+      }
+    },
+    "short": {
+      "recordings": 160,
+      "baseline_authenticity": {
+        "accuracy": 0.5625,
+        "negative_recall": 0.8,
+        "positive_recall": 0.325,
+        "roc_auc": 0.59421875
+      },
+      "baseline_voice_type": {
+        "accuracy": 0.8625,
+        "negative_recall": 0.8125,
+        "positive_recall": 0.9125,
+        "roc_auc": 0.9401562500000001
+      },
+      "candidate_authenticity": {
+        "accuracy": 0.81875,
+        "negative_recall": 0.95,
+        "positive_recall": 0.6875,
+        "roc_auc": 0.90703125
+      },
+      "ecapa": {
+        "accuracy": 0.8125,
+        "negative_recall": 0.9,
+        "positive_recall": 0.725,
+        "roc_auc": 0.88921875
+      }
+    }
+  }
+}

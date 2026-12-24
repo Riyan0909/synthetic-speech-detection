@@ -1,0 +1,104 @@
+{
+  "coefficients": [
+    1.07095210844849,
+    1.0165047699756822
+  ],
+  "intercept": -0.21898721080186168,
+  "thresholds": {
+    "ecapa": 0.0002402663230895996,
+    "ensemble": -0.12191894150183413
+  },
+  "validation": {
+    "full": {
+      "recordings": 80,
+      "baseline": {
+        "accuracy": 0.85,
+        "negative_recall": 0.8,
+        "positive_recall": 0.9,
+        "roc_auc": 0.9475
+      },
+      "ecapa": {
+        "accuracy": 0.8875,
+        "negative_recall": 0.925,
+        "positive_recall": 0.85,
+        "roc_auc": 0.96375
+      },
+      "ensemble": {
+        "accuracy": 0.9375,
+        "negative_recall": 0.95,
+        "positive_recall": 0.925,
+        "roc_auc": 0.978125
+      }
+    },
+    "short": {
+      "recordings": 80,
+      "baseline": {
+        "accuracy": 0.8375,
+        "negative_recall": 0.775,
+        "positive_recall": 0.9,
+        "roc_auc": 0.9443750000000001
+      },
+      "ecapa": {
+        "accuracy": 0.9375,
+        "negative_recall": 0.925,
+        "positive_recall": 0.95,
+        "roc_auc": 0.97
+      },
+      "ensemble": {
+        "accuracy": 0.9125,
+        "negative_recall": 0.9,
+        "positive_recall": 0.925,
+        "roc_auc": 0.9775
+      }
+    }
+  },
+  "test": {
+    "full": {
+      "recordings": 160,
+      "baseline": {
+        "accuracy": 0.8875,
+        "negative_recall": 0.8625,
+        "positive_recall": 0.9125,
+        "roc_auc": 0.9512499999999999
+      },
+      "ecapa": {
+        "accuracy": 0.8125,
+        "negative_recall": 0.9125,
+        "positive_recall": 0.7125,
+        "roc_auc": 0.90703125
+      },
+      "ensemble": {
+        "accuracy": 0.8875,
+        "negative_recall": 0.9125,
+        "positive_recall": 0.8625,
+        "roc_auc": 0.94546875
+      }
+    },
+    "short": {
+      "recordings": 160,
+      "baseline": {
+        "accuracy": 0.8625,
+        "negative_recall": 0.8125,
+        "positive_recall": 0.9125,
+        "roc_auc": 0.9401562500000001
+      },
+      "ecapa": {
+        "accuracy": 0.8125,
+        "negative_recall": 0.9,
+        "positive_recall": 0.725,
+        "roc_auc": 0.88921875
+      },
+      "ensemble": {
+        "accuracy": 0.86875,
+        "negative_recall": 0.875,
+        "positive_recall": 0.8625,
+        "roc_auc": 0.9403125
+      }
+    }
+  },
+  "example": {
+    "file": "voicemaker.wav",
+    "ensemble_male_score": 3.6707932316632084,
+    "predicted_voice_type": "Male-sounding"
+  }
+}
