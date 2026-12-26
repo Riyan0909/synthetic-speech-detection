@@ -16,8 +16,8 @@ git clone https://github.com/Riyan0909/synthetic-speech-detection.git
 cd synthetic-speech-detection
 git lfs pull
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe Codes\download_models.py
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe Codes\speech_inference.py download-models
 .\.venv\Scripts\python.exe -m streamlit run Codes/streamlit_app.py
 ```
 
@@ -26,11 +26,13 @@ Open the local URL shown by Streamlit. Allow microphone access in the browser to
 ## Project files
 
 - [`Codes/streamlit_app.py`](Codes/streamlit_app.py) runs the app.
+- [`Codes/speech_inference.py`](Codes/speech_inference.py) contains the backend. Start with `predict_recording` and `SpeechDetector` to follow the speech check and the two predictions.
 - [`Codes/dataset_exploration.ipynb`](Codes/dataset_exploration.ipynb) contains data exploration and the original two-output log-Mel training experiment.
-- [`Codes/benchmark_speech.py`](Codes/benchmark_speech.py) evaluates candidate models using the local ASVspoof 5 splits.
-- [`speech_models/deployed.json`](speech_models/deployed.json) selects the app's models and decision thresholds.
+- [`speech_models/deployed.json`](speech_models/deployed.json) contains the model settings and decision thresholds.
 
-The deployed app uses Tropa Voice Mini for Real/Fake analysis, Silero VAD to check for speech, and an ECAPA-TDNN and Keras ensemble for voice type. For the optional XLS-R comparison, run `python Codes/download_models.py --benchmark-models`. Third-party attributions and terms are in [`speech_models/`](speech_models).
+The deployed app uses Tropa Voice Mini for Real/Fake analysis, Silero VAD to check for speech, and an ECAPA-TDNN and Keras ensemble for voice type. Third-party attributions and terms are in [`speech_models/`](speech_models).
+
+The scripts for rerunning the full ASVspoof 5 comparisons are available in the [evaluation version of the project](https://github.com/Riyan0909/synthetic-speech-detection/tree/0013ad5).
 
 ## Evaluation
 
@@ -43,7 +45,7 @@ The two classifiers were evaluated on separate samples. Short clips are 2–3-se
 
 ## Training data and demo clips
 
-The repository includes the Keras checkpoint, supporting models, benchmark reports, and four demo clips. To rerun the notebook or benchmarks, download the relevant training, development, and evaluation archives and `ASVspoof5_protocols.tar.gz` from the [official ASVspoof 5 dataset](https://zenodo.org/records/14498691). Extract them at the repository root to obtain `flac_T/`, `flac_D/`, `flac_E_eval/`, and the protocol TSVs. The notebook can resolve the project from the repository root or the `Codes/` folder.
+The repository includes the Keras checkpoint, supporting models, benchmark reports, and four demo clips. To rerun the notebook, download the relevant training, development, and evaluation archives and `ASVspoof5_protocols.tar.gz` from the [official ASVspoof 5 dataset](https://zenodo.org/records/14498691). Extract them at the repository root to obtain `flac_T/`, `flac_D/`, `flac_E_eval/`, and the protocol TSVs. The notebook can resolve the project from the repository root or the `Codes/` folder.
 
 The demo excerpts and codec configuration come from ASVspoof 5, copyright 2024 by the ASVspoof 5 organizing committee. The database is distributed under the [Open Data Commons Attribution License 1.0](https://zenodo.org/records/14498691/files/LICENSE.txt?download=1).
 

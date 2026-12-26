@@ -1,6 +1,7 @@
-"""Audio preprocessing and local inference for both app input methods."""
+"""Speech Studio backend. Start with predict_recording and SpeechDetector."""
 
 import json
+import logging
 from functools import lru_cache
 from io import BytesIO
 from math import gcd
@@ -23,6 +24,63 @@ class NoVoiceDetected(ValueError):
 
 class OtherSoundDetected(ValueError):
     """The clip has audible sound without a usable speech segment."""
+
+
+def predict_recording(audio, get_detector):
+    """Check for speech, then return the Real/Fake and voice-type labels."""
+    try:
+        validate_audio(audio)
+        require_speech(audio)
+        return get_detector().predict(audio)
+    except ValueError:
+        raise
+    except Exception as error:
+        logging.getLogger(__name__).exception("Audio analysis failed")
+        raise RuntimeError("The model could not analyze this audio. Please try again.") from error
+
+
+class SpeechDetector:
+    """Load the selected models and turn their scores into two labels."""
+
+    def __init__(self, settings):
+        authenticity_settings = settings["authenticity"]
+        voice_settings = settings["voice_type"]
+        if authenticity_settings["model"] != "tropa" or voice_settings["model"] != "ensemble":
+            raise ValueError("Select the Tropa authenticity model and the voice ensemble in deployed.json.")
+
+        self.authenticity_model = TropaAuthenticityModel()
+        self.voice_model = VoiceTypeModel()
+        self.baseline_model = BaselineModel()
+        self.authenticity_cutoff = authenticity_settings["cutoff"]
+        self.voice_cutoff = voice_settings["cutoff"]
+        self.voice_uncertainty_margin = voice_settings.get("uncertain_margin", 0.0)
+        self.voice_coefficients = np.array(voice_settings["coefficients"])
+        self.voice_intercept = voice_settings["intercept"]
+
+    def voice_score(self, audio):
+        """Combine the two voice-type models into one score."""
+        _, baseline_male_score = self.baseline_model.score(audio)
+        ecapa_male_score = self.voice_model.score(audio)
+        features = voice_ensemble_features(baseline_male_score, ecapa_male_score)
+        return float(features @ self.voice_coefficients + self.voice_intercept)
+
+    def predict(self, audio):
+        fake_score = self.authenticity_model.score(audio)
+        male_margin = self.voice_score(audio) - self.voice_cutoff
+        authenticity = "Fake" if fake_score >= self.authenticity_cutoff else "Real"
+        if abs(male_margin) < self.voice_uncertainty_margin:
+            voice_type = "Unclear"
+        else:
+            voice_type = "Male-sounding" if male_margin >= 0 else "Female-sounding"
+        return authenticity, voice_type
+
+
+def read_recording(clip):
+    """Read uploaded or recorded bytes and retain the original audio metadata."""
+    try:
+        return decode_audio(clip), sf.info(BytesIO(clip))
+    except sf.LibsndfileError as error:
+        raise ValueError("This file could not be read. Try another WAV or FLAC recording.") from error
 
 
 def decode_audio(source):
@@ -48,24 +106,20 @@ def validate_audio(audio):
         raise ValueError("Please provide at least one second of audio.")
 
 
-def read_audio(source):
-    """Read audio and validate it for speech analysis."""
-    audio = decode_audio(source)
-    validate_audio(audio)
-    return audio
-
-
 @lru_cache(maxsize=1)
 def load_voice_activity_session():
     """Load the bundled Silero VAD v6.2.3 model once per process."""
+    return load_onnx_session(VAD_MODEL_PATH, threads=1, inter_op_threads=1)
+
+
+def load_onnx_session(checkpoint, threads, inter_op_threads=None):
     import onnxruntime as ort
 
     options = ort.SessionOptions()
-    options.intra_op_num_threads = 1
-    options.inter_op_num_threads = 1
-    return ort.InferenceSession(
-        str(VAD_MODEL_PATH), options, providers=["CPUExecutionProvider"]
-    )
+    options.intra_op_num_threads = threads
+    if inter_op_threads is not None:
+        options.inter_op_num_threads = inter_op_threads
+    return ort.InferenceSession(str(checkpoint), options, providers=["CPUExecutionProvider"])
 
 
 def require_speech(audio):
@@ -110,100 +164,11 @@ def audio_windows(audio, window_samples):
     return [audio[start : start + window_samples] for start in starts]
 
 
-class AuthenticityModel:
-    """ASVspoof 5 AASIST. Higher scores point toward synthetic speech."""
-
-    def __init__(self):
-        import torch
-
-        from aasist_architecture import Model
-
-        torch.set_num_threads(min(torch.get_num_threads(), 4))
-        config = json.loads((MODEL_DIR / "aasist_config.json").read_text())["model_config"]
-        self.window_samples = config["nb_samp"]
-        self.torch = torch
-        self.model = Model(config)
-        weights = torch.load(MODEL_DIR / "aasist_asvspoof5.pth", map_location="cpu", weights_only=True)
-        self.model.load_state_dict(weights)
-        self.model.eval()
-
-    def score(self, audio):
-        windows = audio_windows(audio, self.window_samples)
-        # The published AASIST evaluation tiles waveforms shorter than 64,600 samples.
-        model_inputs = np.stack([np.resize(window, self.window_samples) for window in windows])
-        scores = []
-        with self.torch.inference_mode():
-            for start in range(0, len(model_inputs), 4):
-                batch = self.torch.from_numpy(model_inputs[start : start + 4])
-                _, output = self.model(batch)
-                scores.extend((-output[:, 1]).tolist())
-        return float(np.mean(scores))
-
-
-class WavLMAuthenticityModel:
-    """GPTTrace WavLM anti-spoofing checkpoint, exported to ONNX."""
-
-    def __init__(self):
-        import onnxruntime as ort
-
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 4
-        self.session = ort.InferenceSession(
-            str(MODEL_DIR / "wavlm_antideepfake.onnx"), options, providers=["CPUExecutionProvider"]
-        )
-        self.input_name = self.session.get_inputs()[0].name
-
-    def score(self, audio):
-        padded = np.stack([
-            np.resize(window, VOICE_WINDOW_SAMPLES)
-            for window in audio_windows(audio, VOICE_WINDOW_SAMPLES)
-        ])
-        waveform = (padded - padded.mean(axis=1, keepdims=True)) / np.sqrt(
-            padded.var(axis=1, keepdims=True) + 1e-7
-        )
-        scores = []
-        for start in range(0, len(waveform), 4):
-            logits = self.session.run(None, {self.input_name: waveform[start : start + 4]})[0]
-            scores.extend(logits[:, 1] - logits[:, 0])
-        return float(np.mean(scores))
-
-
-class HubertAuthenticityModel:
-    """Codec-augmented HuBERT detector. Higher scores point toward synthetic speech."""
-
-    def __init__(self, checkpoint="hubert_antideepfake.onnx", window_samples=VOICE_WINDOW_SAMPLES):
-        import onnxruntime as ort
-
-        self.window_samples = window_samples
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 4
-        self.session = ort.InferenceSession(
-            str(MODEL_DIR / checkpoint), options, providers=["CPUExecutionProvider"]
-        )
-
-    def score(self, audio):
-        windows = np.stack(audio_windows(audio, self.window_samples))
-        waveform = (windows - windows.mean(axis=1, keepdims=True)) / np.sqrt(
-            windows.var(axis=1, keepdims=True) + 1e-7
-        )
-        scores = []
-        for start in range(0, len(waveform), 4):
-            logits = self.session.run(None, {"input_values": waveform[start : start + 4]})[0]
-            scores.extend(logits[:, 0] - logits[:, 1])
-        return float(np.mean(scores))
-
-
 class TropaAuthenticityModel:
     """Tropa Voice Mini's ONNX classifier. Its waveform normalization is built in."""
 
     def __init__(self, checkpoint=MODEL_DIR / "tropa_antideepfake.onnx"):
-        import onnxruntime as ort
-
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 4
-        self.session = ort.InferenceSession(
-            str(checkpoint), options, providers=["CPUExecutionProvider"]
-        )
+        self.session = load_onnx_session(checkpoint, threads=4)
 
     def score(self, audio):
         scores = [
@@ -217,16 +182,10 @@ class VoiceTypeModel:
     """ECAPA-TDNN voice-type classifier. Higher scores point toward male-sounding speech."""
 
     def __init__(self):
-        import onnxruntime as ort
-
         labels = json.loads((MODEL_DIR / "voice_type_config.json").read_text())["label2id"]
         self.male_index = labels["male"]
         self.female_index = labels["female"]
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 2
-        self.session = ort.InferenceSession(
-            str(MODEL_DIR / "voice_type.onnx"), options, providers=["CPUExecutionProvider"]
-        )
+        self.session = load_onnx_session(MODEL_DIR / "voice_type.onnx", threads=2)
         self.input_name = self.session.get_inputs()[0].name
 
     def score(self, audio):
@@ -238,7 +197,7 @@ class VoiceTypeModel:
 
 
 class BaselineModel:
-    """Existing two-output log-Mel model, retained for comparisons."""
+    """The original log-Mel model used in the voice-type ensemble."""
 
     def __init__(self):
         import keras
@@ -267,47 +226,55 @@ def voice_ensemble_features(baseline_male_score, ecapa_male_score):
     return np.stack((np.log(probability / (1 - probability)), ecapa_male_score), axis=-1)
 
 
-class SpeechDetector:
-    """The model configuration selected on the project's validation recordings."""
+DEPLOYED_MODEL = (
+    "tropa_antideepfake.onnx",
+    "https://huggingface.co/ali-kuba/tropa-voice-mini-onnx/resolve/"
+    "25f5b204da15e552c35e4a35cbdc2667b3d7f8eb/model_int8.onnx",
+    "3fbd370c4087895574ea9c8b4f8651b6888a117fe044cbda88825766fe7baefe",
+)
 
-    def __init__(self, settings):
-        authenticity_settings = settings["authenticity"]
-        voice_settings = settings["voice_type"]
-        authenticity_models = {
-            "aasist": AuthenticityModel,
-            "wavlm": WavLMAuthenticityModel,
-            "hubert": HubertAuthenticityModel,
-            "xlsr": lambda: HubertAuthenticityModel("xlsr_antideepfake.onnx", SAMPLE_RATE),
-            "tropa": TropaAuthenticityModel,
-        }
-        self.authenticity_model = authenticity_models[authenticity_settings["model"]]()
-        self.authenticity_cutoff = authenticity_settings["cutoff"]
-        self.voice_model_name = voice_settings["model"]
-        self.voice_cutoff = voice_settings["cutoff"]
-        self.voice_uncertainty_margin = voice_settings.get("uncertain_margin", 0.0)
-        if self.voice_model_name in {"ecapa", "ensemble"}:
-            self.voice_model = VoiceTypeModel()
-        if self.voice_model_name in {"baseline", "ensemble"}:
-            self.baseline_model = BaselineModel()
-        if self.voice_model_name == "ensemble":
-            self.voice_coefficients = np.array(voice_settings["coefficients"])
-            self.voice_intercept = voice_settings["intercept"]
 
-    def predict(self, audio):
-        fake_score = self.authenticity_model.score(audio)
-        if self.voice_model_name == "ecapa":
-            male_score = self.voice_model.score(audio)
-        else:
-            _, baseline_male_score = self.baseline_model.score(audio)
-            male_score = baseline_male_score
-            if self.voice_model_name == "ensemble":
-                features = voice_ensemble_features(baseline_male_score, self.voice_model.score(audio))
-                male_score = float(features @ self.voice_coefficients + self.voice_intercept)
+def sha256_file(path):
+    import hashlib
 
-        authenticity = "Fake" if fake_score >= self.authenticity_cutoff else "Real"
-        margin = male_score - self.voice_cutoff
-        if abs(margin) < self.voice_uncertainty_margin:
-            voice_type = "Unclear"
-        else:
-            voice_type = "Male-sounding" if margin >= 0 else "Female-sounding"
-        return authenticity, voice_type
+    with path.open("rb") as model_file:
+        return hashlib.file_digest(model_file, "sha256").hexdigest()
+
+
+def download_model():
+    """Install the pinned Tropa checkpoint and verify its checksum."""
+    import shutil
+    from tempfile import NamedTemporaryFile
+    from urllib.request import urlopen
+
+    filename, url, checksum = DEPLOYED_MODEL
+    MODEL_DIR.mkdir(exist_ok=True)
+    target = MODEL_DIR / filename
+    if target.is_file() and sha256_file(target) == checksum:
+        print(f"Verified {filename}")
+        return
+
+    print(f"Downloading {filename}", flush=True)
+    with NamedTemporaryFile(dir=MODEL_DIR, suffix=".part", delete=False) as output:
+        temporary = Path(output.name)
+    try:
+        with urlopen(url, timeout=60) as response, temporary.open("wb") as output:
+            shutil.copyfileobj(response, output, length=1024 * 1024)
+        if sha256_file(temporary) != checksum:
+            raise ValueError(f"Checksum mismatch for {filename}.")
+        temporary.replace(target)
+        print(f"Verified {filename}")
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Download or verify the Speech Studio checkpoint.")
+    parser.add_argument("command", choices=["download-models"])
+    parser.parse_args()
+    try:
+        download_model()
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Model setup failed. {error}\n")

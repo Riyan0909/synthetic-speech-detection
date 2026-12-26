@@ -4,11 +4,9 @@ import json
 import logging
 from datetime import datetime
 from hashlib import sha256
-from io import BytesIO
 from pathlib import Path
 from time import perf_counter
 
-import soundfile as sf
 import streamlit as st
 
 from audio_graph import build_waveform, record_audio, show_waveform
@@ -18,9 +16,8 @@ from speech_inference import (
     NoVoiceDetected,
     OtherSoundDetected,
     SpeechDetector,
-    decode_audio,
-    require_speech,
-    validate_audio,
+    predict_recording,
+    read_recording,
 )
 from studio_views import (
     load_evaluation,
@@ -93,11 +90,7 @@ def analyze_clip(name, source, clip, settings_text):
     if previous is not None:
         return previous
 
-    try:
-        audio = decode_audio(clip)
-        info = sf.info(BytesIO(clip))
-    except sf.LibsndfileError as error:
-        raise ValueError("This file could not be read. Try another WAV or FLAC recording.") from error
+    audio, info = read_recording(clip)
     start = perf_counter()
     with st.spinner("Analyzing speech…", show_time=True):
         entry = {
@@ -105,17 +98,10 @@ def analyze_clip(name, source, clip, settings_text):
             "waveform": build_waveform(audio) if audio.size else None,
         }
         try:
-            validate_audio(audio)
-            require_speech(audio)
-            authenticity, voice_type = load_detector(settings_text).predict(audio)
+            authenticity, voice_type = predict_recording(audio, lambda: load_detector(settings_text))
         except (NoVoiceDetected, OtherSoundDetected) as issue:
             entry["issue"] = issue
             return entry
-        except ValueError:
-            raise
-        except Exception as error:
-            logging.getLogger(__name__).exception("Audio analysis failed")
-            raise RuntimeError("The model could not analyze this audio. Please try again.") from error
 
     report = {
         "File": name,
