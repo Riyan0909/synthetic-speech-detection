@@ -45,13 +45,13 @@ The two classifiers were evaluated on separate samples. Short clips are 2–3-se
 
 ## Training data and demo clips
 
-The repository includes the Keras checkpoint, supporting models, benchmark reports, and four demo clips. To rerun the notebook, download the training, development, and evaluation archives and `ASVspoof5_protocols.tar.gz` from the [official ASVspoof 5 dataset](https://zenodo.org/records/14498691). Keep the protocol TSVs at the project root and put the extracted audio folders in `Dataset/` using these names.
+The repository includes the Keras checkpoint, supporting models, benchmark reports, and four demo clips. To rerun the notebook, download the training, development, and evaluation archives and `ASVspoof5_protocols.tar.gz` from the [official ASVspoof 5 dataset](https://zenodo.org/records/14498691). Keep the protocol TSVs at the project root. Each dataset folder has a guide in GitHub, and the downloaded FLAC files are stored locally in those folders.
 
-| Extracted folder | Project folder |
-| --- | --- |
-| `flac_T` | `Dataset/Training Audio` |
-| `flac_D` | `Dataset/Validation Audio` |
-| `flac_E_eval` | `Dataset/Evaluation Audio` |
+| Extracted folder | Project folder | Purpose |
+| --- | --- | --- |
+| `flac_T` | [ASVspoof 5 - Training Audio](<Dataset/ASVspoof 5 - Training Audio>) | Fit the model. |
+| `flac_D` | [ASVspoof 5 - Validation Audio](<Dataset/ASVspoof 5 - Validation Audio>) | Check the model and choose prediction thresholds. |
+| `flac_E_eval` | [ASVspoof 5 - Final Evaluation Audio](<Dataset/ASVspoof 5 - Final Evaluation Audio>) | Measure performance after model and threshold selection. |
 
 Run the notebook from the project root or the `Codes/` folder.
 
