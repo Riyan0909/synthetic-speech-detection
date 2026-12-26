@@ -2,6 +2,7 @@
 
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from io import BytesIO
 from math import gcd
@@ -170,11 +171,17 @@ class TropaAuthenticityModel:
     def __init__(self, checkpoint=MODEL_DIR / "tropa_antideepfake.onnx"):
         self.session = load_onnx_session(checkpoint, threads=4)
 
+    def score_window(self, window):
+        return float(self.session.run(None, {"wav": window[np.newaxis, :]})[0][0])
+
     def score(self, audio):
-        scores = [
-            float(self.session.run(None, {"wav": window[np.newaxis, :]})[0][0])
-            for window in audio_windows(audio, 6 * SAMPLE_RATE)
-        ]
+        windows = audio_windows(audio, 6 * SAMPLE_RATE)
+        if len(windows) == 1:
+            return self.score_window(windows[0])
+
+        # Each window gets its own model call. Two calls can run at the same time.
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            scores = list(workers.map(self.score_window, windows))
         return float(np.mean(scores))
 
 
@@ -203,6 +210,8 @@ class BaselineModel:
         import keras
 
         self.model = keras.models.load_model(PROJECT_DIR / "speech_model_augmented.keras", compile=False)
+        # Prepare the feature extraction and model before the user's first prediction.
+        self.score(np.zeros(SAMPLE_RATE, dtype=np.float32))
 
     def score(self, audio):
         import librosa

@@ -9,6 +9,7 @@ __pycache__/
 /flac_T/
 /flac_D/
 /flac_E_eval/
+/Dataset/
 /ASVspoof5.*.tsv
 /speech_models/tropa_antideepfake.onnx
 /speech_models/xlsr_antideepfake.onnx

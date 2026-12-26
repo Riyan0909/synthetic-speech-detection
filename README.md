@@ -17,16 +17,16 @@ cd synthetic-speech-detection
 git lfs pull
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe Codes\speech_inference.py download-models
-.\.venv\Scripts\python.exe -m streamlit run Codes/streamlit_app.py
+.\.venv\Scripts\python.exe Backend\speech_inference.py download-models
+.\.venv\Scripts\python.exe -m streamlit run Frontend/streamlit_app.py
 ```
 
 Open the local URL shown by Streamlit. Allow microphone access in the browser to use Record. For a quick check, select any of the four labeled examples under Demo clips.
 
 ## Project files
 
-- [`Codes/streamlit_app.py`](Codes/streamlit_app.py) runs the app.
-- [`Codes/speech_inference.py`](Codes/speech_inference.py) contains the backend. Start with `predict_recording` and `SpeechDetector` to follow the speech check and the two predictions.
+- [`Frontend/streamlit_app.py`](Frontend/streamlit_app.py) runs the app. The waveform, views, and styles are in the same folder.
+- [`Backend/speech_inference.py`](Backend/speech_inference.py) contains the backend. Start with `predict_recording` and `SpeechDetector` to follow the speech check and the two predictions.
 - [`Codes/dataset_exploration.ipynb`](Codes/dataset_exploration.ipynb) contains data exploration and the original two-output log-Mel training experiment.
 - [`speech_models/deployed.json`](speech_models/deployed.json) contains the model settings and decision thresholds.
 
@@ -45,7 +45,15 @@ The two classifiers were evaluated on separate samples. Short clips are 2–3-se
 
 ## Training data and demo clips
 
-The repository includes the Keras checkpoint, supporting models, benchmark reports, and four demo clips. To rerun the notebook, download the relevant training, development, and evaluation archives and `ASVspoof5_protocols.tar.gz` from the [official ASVspoof 5 dataset](https://zenodo.org/records/14498691). Extract them at the repository root to obtain `flac_T/`, `flac_D/`, `flac_E_eval/`, and the protocol TSVs. The notebook can resolve the project from the repository root or the `Codes/` folder.
+The repository includes the Keras checkpoint, supporting models, benchmark reports, and four demo clips. To rerun the notebook, download the training, development, and evaluation archives and `ASVspoof5_protocols.tar.gz` from the [official ASVspoof 5 dataset](https://zenodo.org/records/14498691). Keep the protocol TSVs at the project root and put the extracted audio folders in `Dataset/` using these names.
+
+| Extracted folder | Project folder |
+| --- | --- |
+| `flac_T` | `Dataset/Training Audio` |
+| `flac_D` | `Dataset/Validation Audio` |
+| `flac_E_eval` | `Dataset/Evaluation Audio` |
+
+Run the notebook from the project root or the `Codes/` folder.
 
 The demo excerpts and codec configuration come from ASVspoof 5, copyright 2024 by the ASVspoof 5 organizing committee. The database is distributed under the [Open Data Commons Attribution License 1.0](https://zenodo.org/records/14498691/files/LICENSE.txt?download=1).
 

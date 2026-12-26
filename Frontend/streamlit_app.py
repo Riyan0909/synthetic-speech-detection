@@ -2,6 +2,8 @@
 
 import json
 import logging
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -9,8 +11,12 @@ from time import perf_counter
 
 import streamlit as st
 
-from audio_graph import build_waveform, record_audio, show_waveform
-from speech_inference import (
+# Let Streamlit find the sibling Backend folder.
+project_path = str(Path(__file__).resolve().parents[1])
+if project_path not in sys.path:
+    sys.path.insert(0, project_path)
+
+from Backend.speech_inference import (
     MODEL_DIR,
     PROJECT_DIR,
     NoVoiceDetected,
@@ -19,6 +25,7 @@ from speech_inference import (
     predict_recording,
     read_recording,
 )
+from audio_graph import build_waveform, record_audio, show_waveform
 from studio_views import (
     load_evaluation,
     show_audio_details,
@@ -43,8 +50,20 @@ HISTORY_LIMIT = 20
 
 
 @st.cache_resource(max_entries=1)
+def prepare_detector(settings_text):
+    """Start loading the models while the user chooses or records audio."""
+    loader = ThreadPoolExecutor(max_workers=1)
+    detector = loader.submit(SpeechDetector, json.loads(settings_text))
+    loader.shutdown(wait=False)
+    return detector
+
+
 def load_detector(settings_text):
-    return SpeechDetector(json.loads(settings_text))
+    try:
+        return prepare_detector(settings_text).result()
+    except Exception:
+        prepare_detector.clear(settings_text)
+        raise
 
 
 def read_input(source):
@@ -176,6 +195,8 @@ with st.container(key="studio_shell", gap="medium"):
     elif page == "History":
         show_history(st.session_state.recent_analyses)
     else:
+        if settings_text is not None:
+            prepare_detector(settings_text)
         show_hero()
         left, right = st.columns([1.12, 1], gap="medium")
         with left, st.container(key="audio_workbench", border=True, height="stretch"):
