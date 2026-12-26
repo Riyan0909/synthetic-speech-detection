@@ -2,7 +2,6 @@
 
 import json
 import logging
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from hashlib import sha256
@@ -11,12 +10,8 @@ from time import perf_counter
 
 import streamlit as st
 
-# Let Streamlit find the sibling Backend folder.
-project_path = str(Path(__file__).resolve().parents[1])
-if project_path not in sys.path:
-    sys.path.insert(0, project_path)
-
-from Backend.speech_inference import (
+from audio_graph import build_waveform, record_audio, show_waveform
+from speech_inference import (
     MODEL_DIR,
     PROJECT_DIR,
     NoVoiceDetected,
@@ -25,7 +20,6 @@ from Backend.speech_inference import (
     predict_recording,
     read_recording,
 )
-from audio_graph import build_waveform, record_audio, show_waveform
 from studio_views import (
     load_evaluation,
     show_audio_details,

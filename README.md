@@ -17,16 +17,16 @@ cd synthetic-speech-detection
 git lfs pull
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe Backend\speech_inference.py download-models
-.\.venv\Scripts\python.exe -m streamlit run Frontend/streamlit_app.py
+.\.venv\Scripts\python.exe Codes\speech_inference.py download-models
+.\.venv\Scripts\python.exe -m streamlit run Codes/streamlit_app.py
 ```
 
 Open the local URL shown by Streamlit. Allow microphone access in the browser to use Record. For a quick check, select any of the four labeled examples under Demo clips.
 
 ## Project files
 
-- [`Frontend/streamlit_app.py`](Frontend/streamlit_app.py) runs the app. The waveform, views, and styles are in the same folder.
-- [`Backend/speech_inference.py`](Backend/speech_inference.py) contains the backend. Start with `predict_recording` and `SpeechDetector` to follow the speech check and the two predictions.
+- [`Codes/streamlit_app.py`](Codes/streamlit_app.py) runs the app. The waveform, views, and styles are in the same folder.
+- [`Codes/speech_inference.py`](Codes/speech_inference.py) contains the backend. Start with `predict_recording` and `SpeechDetector` to follow the speech check and the two predictions.
 - [`Codes/dataset_exploration.ipynb`](Codes/dataset_exploration.ipynb) contains data exploration and the original two-output log-Mel training experiment.
 - [`speech_models/deployed.json`](speech_models/deployed.json) contains the model settings and decision thresholds.
 

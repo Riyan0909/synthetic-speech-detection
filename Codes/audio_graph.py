@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import streamlit as st
 
-from Backend.speech_inference import SAMPLE_RATE
+from speech_inference import SAMPLE_RATE
 
 
 MICROPHONE_KEY = "studio_microphone"
